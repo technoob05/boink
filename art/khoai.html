@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:transparent}</style><svg id="s" width="640" height="640" viewBox="0 0 640 640"></svg>
+<script>
+const Q=new URLSearchParams(location.search),IMG=Q.get("img");
+const cl=x=>Math.min(1,Math.max(0,x)),mix=(a,b,p)=>a+(b-a)*p;
+const z_im=(f,x,y,w,h,e="")=>`<image href="${IMG}/${f.replace("khoai/","")}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none" ${e}/>`;
+</script>
+<script src="khoai_that.js"></script>
+<script>
+const COL=["#ff4b4b","#ffd21f","#2bd4a4","#4aa8ff","#ff7ad9"],TAU=Math.PI*2;
+const confetti=t=>Array.from({length:34},(_,i)=>{const v=190+kt_h(i)*300,x=320+(kt_h(i+40)-.5)*640,y=(kt_h(i+80)*640+v*t)%640;return`<rect x="-8" y="-5" width="16" height="10" fill="${COL[i%5]}" transform="translate(${x+16*Math.sin(t*5+i)} ${y}) rotate(${t*300+i*40})"/>`}).join("");
+const rain=t=>`<g transform="translate(${320+8*Math.sin(t*2)} 150) scale(.9)">`+Array.from({length:16},(_,i)=>{const y=40+(kt_h(i)*300+t*520)%330,x=-170+i*22;return`<path d="M${x} ${y}l-6 26" stroke="#6fb9ff" stroke-width="6" stroke-linecap="round" opacity="${1-y/420}"/>`}).join("")+`<g fill="#5d6675" stroke="#fff" stroke-width="9" paint-order="stroke"><path d="M-170 40a48 48 0 0 1 20-92a72 72 0 0 1 130-28a62 62 0 0 1 108 22a50 50 0 0 1 72 98z"/></g></g>`;
+const sign=t=>{const k=Math.min(1,t*6),r=-8+4*Math.sin(t*20)*Math.exp(-3*t);const p=Array.from({length:8},(_,i)=>{const a=(i+.5)*TAU/8;return`${95*Math.cos(a)},${95*Math.sin(a)}`}).join(" ");return`<g transform="translate(500 235) rotate(${r}) scale(${k})"><rect x="-8" y="80" width="16" height="280" fill="#c9ced6" stroke="#fff" stroke-width="10" paint-order="stroke"/><polygon points="${p}" fill="#e02f2f" stroke="#fff" stroke-width="16" paint-order="stroke"/><text y="20" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="56" fill="#fff">STOP</text></g>`};
+const ask=t=>[[110,150,0],[545,120,.4],[560,300,.8]].map(([x,y,d],i)=>`<text x="${x}" y="${y+10*Math.sin(t*5+i)}" font-family="Arial Black,Arial" font-weight="900" font-size="${100*Math.min(1,Math.max(0,t-d)*6)}" fill="${COL[(i+1)%5]}" stroke="#fff" stroke-width="14" paint-order="stroke" text-anchor="middle" transform="rotate(${i*14-14} ${x} ${y})">?</text>`).join("");
+const F=(n,x,k,t,o)=>z_kt(n,x,612-250*k,k,t,o);
+const A={party:t=>confetti(t)+F([[0,"glee"],[.8,"laugh"]],320,.74,t),huh:t=>F([[0,"confused"],[1.1,"think"]],320,.74,t)+ask(t),sad:t=>F([[0,"panic"]],320,.56,t,{jit:3})+rain(t),nope:t=>F([[0,"shock"]],250,.74,t)+sign(t)};
+const N={party:32,huh:40,sad:40,nope:40};
+const show=async(n,i)=>{document.getElementById("s").innerHTML=A[n]?A[n](i/20):F([[0,n]],320,.8,i/30);await Promise.all([...document.querySelectorAll("image")].map(e=>e.decode?e.decode().catch(()=>0):0))};
+</script>

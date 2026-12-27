@@ -1,0 +1,15 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: swiftc -O drop.swift -o /tmp/drop
+      - run: python3 -m unittest -v test_boink

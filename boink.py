@@ -3,6 +3,7 @@ import difflib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -189,8 +190,28 @@ def command_line():
     return f'"{sys.executable}" "{HERE / "boink.py"}" hook'
 
 
-def ours(group):
-    return any("boink.py" in h.get("command", "") for h in group.get("hooks", []))
+def ours(hook):
+    # Match only the hook this installation creates, not commands that happen
+    # to mention boink.py. Accept another Python version for the same script.
+    command = hook.get("command")
+    if hook.get("type") != "command" or not isinstance(command, str):
+        return False
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return False
+    return (len(words) == 3 and words[1:] == [str(HERE / "boink.py"), "hook"]
+            and (words[0] == sys.executable or bool(re.fullmatch(r"(?:python|pypy)(?:\d+(?:\.\d+)*)?", Path(words[0]).name))))
+
+
+def without_ours(groups):
+    for group in groups:
+        hooks = group.get("hooks", [])
+        kept = [h for h in hooks if not ours(h)]
+        if len(kept) == len(hooks):
+            yield group
+        elif kept:
+            yield {**group, "hooks": kept}
 
 
 def switch(on):
@@ -199,7 +220,7 @@ def switch(on):
         shutil.copy(SETTINGS, SETTINGS.with_suffix(".json.before-boink"))
     hooks = data.setdefault("hooks", {})
     for event, matcher in EVENTS.items():
-        kept = [g for g in hooks.get(event, []) if not ours(g)]
+        kept = list(without_ours(hooks.get(event, [])))
         if on:
             kept.append({**({"matcher": matcher} if matcher else {}), "hooks": [{"type": "command", "command": command_line(), "timeout": 5}]})
         if kept:

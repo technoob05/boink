@@ -81,4 +81,10 @@ The replay did not count the 20 second rest or the usage limit.
 - The croissant is a [public domain photo by Petr Kratochvil](https://commons.wikimedia.org/wiki/File:Croissant-Petr_Kratochvil.jpg). The sandwich was painted by Codex from the words above.
 - [petdex](https://petdex.dev) for the idea of a shared shelf of pets.
 
+## More small tools for coding agents
+
+- [saidonce](https://github.com/technoob05/saidonce) gives Claude back the rules that a compaction summary dropped.
+- [babysat](https://github.com/technoob05/babysat) counts how often you type "continue", and why.
+- [borrowram](https://github.com/technoob05/borrowram) finishes a job on another machine when your laptop runs out of memory.
+
 Not connected to Anthropic, OpenAI, Apple or petdex. MIT licence.

@@ -71,6 +71,46 @@ class Settings(unittest.TestCase):
                 boink.switch(False)
                 self.assertEqual(json.loads(f.read_text()), mine)
 
+    def test_switch_preserves_other_hooks_even_in_the_same_group(self):
+        shared = {"type": "command", "command": "echo keep this"}
+        mention = {"type": "command", "command": "python /external/boink.py lint"}
+        exact_other_action = {"type": "command", "command": boink.command_line().replace(" hook", " demo")}
+        other_type = {"type": "prompt", "prompt": "Review boink.py"}
+        fake_python = {"type": "command", "command": boink.command_line().replace(f'"{sys.executable}"', "echo")}
+        mine = {"type": "command", "command": boink.command_line()}
+        legacy_python = {"type": "command", "command": boink.command_line().replace(f'"{sys.executable}"', '"/old/python3.9"')}
+        kept = {"model": "synthetic", "hooks": {"Stop": [
+            {"matcher": "custom", "hooks": [shared, other_type]},
+            {"hooks": [mention, exact_other_action, fake_python]},
+        ]}}
+        initial = {"model": "synthetic", "hooks": {"Stop": [
+            {"matcher": "custom", "hooks": [mine, shared, legacy_python, other_type]},
+            {"hooks": [mention, exact_other_action, fake_python]},
+        ]}}
+        current = initial
+        history = []
+
+        def read():
+            return json.dumps(current)
+
+        def save(path, data):
+            nonlocal current
+            current = data
+            history.append(data)
+
+        with mock.patch.object(boink, "SETTINGS", Path("/synthetic/settings.json")), \
+             mock.patch.object(Path, "exists", return_value=True), \
+             mock.patch.object(Path, "read_text", side_effect=read), \
+             mock.patch.object(boink, "save", side_effect=save), \
+             mock.patch.object(boink.shutil, "copy"), mock.patch.object(boink, "load", return_value={}), \
+             mock.patch.object(boink, "build"), mock.patch("builtins.print"):
+            for action in ("on", "on", "off"):
+                with mock.patch.object(sys, "argv", ["boink.py", action]):
+                    boink.main()
+        self.assertEqual(history[0], history[1], "install twice is idempotent")
+        self.assertEqual(history[0]["hooks"]["Stop"][:2], kept["hooks"]["Stop"])
+        self.assertEqual(current, kept)
+
     def test_hook_is_silent_on_junk_and_never_blocks(self):
         with tempfile.TemporaryDirectory() as t:
             for text in ("", "[]", "{", json.dumps(bash("PreToolUse", "ls"))):

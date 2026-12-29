@@ -40,6 +40,19 @@ class Moments(unittest.TestCase):
         self.assertEqual(got, [None, None, "sad"])
         self.assertEqual(self.pick(bash("PostToolUse", "npm test | tail -3", "0 failed, 11 passed"), s), "party")
 
+    def test_piped_maven_failure_does_not_trigger_a_party(self):
+        s = {"fails": 1}
+        command = "mvn test | tail -5"
+        self.assertIsNone(self.pick(bash("PostToolUse", command,
+            "Tests run: 4, Failures: 1, Errors: 0, Skipped: 0"), s))
+        self.assertEqual(s["fails"], 2)
+        self.assertEqual(self.pick(bash("PostToolUse", command,
+            "Tests run: 4, Failures: 0, Errors: 1, Skipped: 0"), s), "sad")
+        self.assertEqual(s["fails"], 3)
+        self.assertEqual(self.pick(bash("PostToolUse", command,
+            "Tests run: 4, Failures: 0, Errors: 0, Skipped: 0"), s), "party")
+        self.assertEqual(s["fails"], 0)
+
     def test_other_commands_do_not_count(self):
         s = {}
         for c in ("ls", "cat pytest.ini", "grep test a.py", "git commit -m 'pytest'"):

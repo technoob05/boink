@@ -21,6 +21,10 @@ REST = 20
 PETDEX = "https://petdex.dev/api/manifest"
 TESTS = re.compile(r"(^|[\s;&|/])(pytest|jest|vitest|mocha|rspec|phpunit|tox|nox|ctest|unittest|(npm|pnpm|yarn|bun|deno|cargo|go|swift|mix|dotnet|make|gradlew?|mvn)\s+(run\s+)?test\S*)(?=$|[\s;&|])")
 BAD = re.compile(r"\b[1-9]\d* (failed|failing|failures?|errors?)\b|^FAILED\b|^FAIL\b|^--- FAIL|test result: FAILED|^E {3}", re.M)
+# Maven/JUnit summaries put the count after the label. A pipe can hide the
+# command's exit status, so a positive failure/error count is still a failure.
+COUNTED_FAILURES = re.compile(
+    r"\bTests run:\s*[0-9]+\s*,\s*Failures:\s*([0-9]+)\s*,\s*Errors:\s*([0-9]+)\b", re.I)
 EMPTY = re.compile(r"\bno tests? (ran|found|to run)\b|\bran 0 tests\b|\bcollected 0 items\b", re.I)
 SCARY = [
     (re.compile(r"\bgit\s+(-\S+\s+)*push\b[^;&|\n]*\s(--force(?!-with-lease)|-f)(?=\s|$)"), "FORCE PUSH?"),
@@ -46,7 +50,8 @@ def moment(event, state):
         output = "\n".join(str(response.get(k, "")) for k in ("stdout", "stderr")) if isinstance(response, dict) else str(response or "")
         if EMPTY.search(output):
             return "huh", "ZERO TESTS?"
-        if kind == "PostToolUseFailure" or BAD.search(output):
+        if kind == "PostToolUseFailure" or BAD.search(output) or any(
+                failures.strip("0") or errors.strip("0") for failures, errors in COUNTED_FAILURES.findall(output)):
             state["fails"] = state.get("fails", 0) + 1
             return ("sad", f"{state['fails']} FAILS IN A ROW") if state["fails"] % 3 == 0 else None
         before, state["fails"] = state.get("fails", 0), 0
